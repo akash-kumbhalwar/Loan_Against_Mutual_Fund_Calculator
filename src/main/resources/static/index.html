@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAMF Calculator</title>
+    <style>
+        /* Modern reset and body styling */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Calculator card container */
+        .calculator-card {
+            background: #ffffff;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 {
+            color: #1e293b;
+            margin-bottom: 25px;
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: -0.5px;
+        }
+
+        /* Form groups for clean alignment */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            color: #475569;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        /* Elegant input styling */
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+            color: #334155;
+            transition: all 0.2s ease-in-out;
+            outline: none;
+        }
+
+        input[type="number"]:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+
+        /* Smooth interactive button */
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* Dynamic results section */
+        .results-container {
+            margin-top: 25px;
+            border-top: 2px dashed #e2e8f0;
+            padding-top: 20px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            font-size: 0.95rem;
+            color: #475569;
+        }
+
+        .result-item strong {
+            color: #0f172a;
+        }
+
+        /* Highlight the final net profit row */
+        .result-item.highlight {
+            margin-top: 8px;
+            padding: 12px;
+            background-color: #f0fdf4;
+            border-radius: 6px;
+            color: #166534;
+            font-weight: bold;
+        }
+        
+        .result-item.highlight strong {
+            color: #15803d;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator-card">
+    <h2>LAMF Calculator</h2>
+
+    <div class="form-group">
+        <label for="corpus">Total Mutual Fund Corpus (₹)</label>
+        <input type="number" id="corpus" placeholder="e.g., 500000">
+    </div>
+
+    <div class="form-group">
+        <label for="roiMF">Expected Mutual Fund ROI (%)</label>
+        <input type="number" id="roiMF" placeholder="e.g., 12">
+    </div>
+
+    <div class="form-group">
+        <label for="loanAmount">Loan Amount Required (₹)</label>
+        <input type="number" id="loanAmount" placeholder="e.g., 250000">
+    </div>
+
+    <div class="form-group">
+        <label for="roiLAMF">Loan Against MF Interest Rate (%)</label>
+        <input type="number" id="roiLAMF" placeholder="e.g., 9">
+    </div>
+
+    <div class="form-group">
+        <label for="tenure">Tenure (Years)</label>
+        <input type="number" id="tenure" placeholder="e.g., 3">
+    </div>
+
+    <button onclick="calculate()">Calculate Break-even</button>
+
+    <div class="results-container" id="resultsBox" style="display: none;">
+        <div class="result-item">
+            <span>Future Corpus:</span>
+            <strong id="resFutureCorpus">₹ 0.00</strong>
+        </div>
+        <div class="result-item">
+            <span>Loan Interest:</span>
+            <strong id="resLoanInterest">₹ 0.00</strong>
+        </div>
+        <div class="result-item">
+            <span>Total Repayment:</span>
+            <strong id="resTotalRepayment">₹ 0.00</strong>
+        </div>
+        <div class="result-item highlight">
+            <span>Net Profit/Benefit:</span>
+            <strong id="resNetProfit">₹ 0.00</strong>
+        </div>
+    </div>
+</div>
+
+<script>
+async function calculate() {
+    let data = {
+        corpus: document.getElementById("corpus").value,
+        roiMF: document.getElementById("roiMF").value,
+        loanAmount: document.getElementById("loanAmount").value,
+        roiLAMF: document.getElementById("roiLAMF").value,
+        tenure: document.getElementById("tenure").value
+    };
+
+    // basic verification before hitting API
+    if(!data.corpus || !data.loanAmount || !data.tenure) return;
+
+    let response = await fetch("/calculate", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    });
+
+    let result = await response.json();
+
+    // Display the hidden results container smoothly
+    document.getElementById("resultsBox").style.display = "block";
+
+    // Insert calculated variables cleanly into styled tags
+    document.getElementById("resFutureCorpus").innerText = "₹ " + result.futureCorpus.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById("resLoanInterest").innerText = "₹ " + result.loanInterest.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById("resTotalRepayment").innerText = "₹ " + result.totalRepayment.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById("resNetProfit").innerText = "₹ " + result.netProfit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+</script>
+
+</body>
+</html>
